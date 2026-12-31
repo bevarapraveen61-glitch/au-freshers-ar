@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -288,7 +287,7 @@
   <div class="fade" id="fade"></div>
 
   <!-- Subtle status banner -->
-  <div class="status" id="status">Loading 12345.png...</div>
+  <div class="status" id="status">Loading 123456.png...</div>
 
   <!-- Cinematic Happy New Year 2027 overlay -->
   <div class="new-year-overlay" id="newYearOverlay" aria-label="Happy New Year 2027">
@@ -596,7 +595,7 @@
       group.add(instancedMesh);
     }
 
-    // 6. Procedural glowing portrait fallback (only used if 12345.png fails to load)
+    // 6. Procedural glowing portrait fallback (only used if 123456.png fails to load)
     function createFallbackPortrait() {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -673,22 +672,22 @@
       });
     });
 
-    // 8. Load exact filename 12345.png (same-origin, no crossOrigin)
+    // 8. Load exact filename 123456.png (same-origin, no crossOrigin)
     const img = new Image();
     img.onload = () => {
-      statusEl.textContent = "Loaded 12345.png";
+      statusEl.textContent = "Loaded 123456.png";
       setTimeout(() => statusEl.classList.add("hidden"), 2500);
       activeSource = img;
       buildPortrait(activeSource, currentCols);
       startIntro();
     };
     img.onerror = () => {
-      statusEl.textContent = "Fallback active — place 12345.png beside index.html to load your image";
+      statusEl.textContent = "Fallback active — place 123456.png beside index.html to load your image";
       activeSource = createFallbackPortrait();
       buildPortrait(activeSource, currentCols);
       startIntro();
     };
-    img.src = "12345.png";
+    img.src = "123456.png";
 
     // 9. Smooth drag-to-tilt and scroll/pinch zoom
     let targetRotX = 0;
@@ -781,4 +780,3 @@
   </script>
 </body>
 </html>
-```
