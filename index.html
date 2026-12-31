@@ -287,7 +287,7 @@
   <div class="fade" id="fade"></div>
 
   <!-- Subtle status banner -->
-  <div class="status" id="status">Loading 123456.png...</div>
+  <div class="status" id="status">Loading 1234567.png...</div>
 
   <!-- Cinematic Happy New Year 2027 overlay -->
   <div class="new-year-overlay" id="newYearOverlay" aria-label="Happy New Year 2027">
@@ -296,8 +296,8 @@
     <div class="new-year-rule"></div>
   </div>
 
-  <!-- Background audio kept at audio2.mp3 with autoplay -->
-  <audio id="bgm" src="audio2.mp3" autoplay loop playsinline preload="auto"></audio>
+  <!-- Background audio set to audio1.mp3 with autoplay -->
+  <audio id="bgm" src="audio1.mp3" autoplay loop playsinline preload="auto"></audio>
 
   <!-- Bottom-left minimalist controls -->
   <div class="controls-left">
@@ -595,7 +595,7 @@
       group.add(instancedMesh);
     }
 
-    // 6. Procedural glowing portrait fallback (only used if 123456.png fails to load)
+    // 6. Procedural glowing portrait fallback (only used if 1234567.png fails to load)
     function createFallbackPortrait() {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -672,22 +672,22 @@
       });
     });
 
-    // 8. Load exact filename 123456.png (same-origin, no crossOrigin)
+    // 8. Load exact filename 1234567.png (same-origin, no crossOrigin)
     const img = new Image();
     img.onload = () => {
-      statusEl.textContent = "Loaded 123456.png";
+      statusEl.textContent = "Loaded 1234567.png";
       setTimeout(() => statusEl.classList.add("hidden"), 2500);
       activeSource = img;
       buildPortrait(activeSource, currentCols);
       startIntro();
     };
     img.onerror = () => {
-      statusEl.textContent = "Fallback active — place 123456.png beside index.html to load your image";
+      statusEl.textContent = "Fallback active — place 1234567.png beside index.html to load your image";
       activeSource = createFallbackPortrait();
       buildPortrait(activeSource, currentCols);
       startIntro();
     };
-    img.src = "123456.png";
+    img.src = "1234567.png";
 
     // 9. Smooth drag-to-tilt and scroll/pinch zoom
     let targetRotX = 0;
