@@ -322,6 +322,7 @@
     let targetCamX = 0;
     let targetCamY = 0;
     let detectedFaceWorld = { x: 0, y: 0.45 };
+    let scrollFocus = 0.0;
     camera.position.set(0, 0, targetZ);
 
     const renderer = new THREE.WebGLRenderer({
@@ -411,7 +412,6 @@
       const pData = pCtx.getImageData(0, 0, pw, ph).data;
 
       let sumW = 0, sumX = 0, sumY = 0;
-      const weights = new Float32Array(pw * ph);
       for (let py = 0; py < ph; py++) {
         const ny = py / ph;
         const priorY = Math.exp(-Math.pow((ny - 0.38) / 0.28, 2));
@@ -428,7 +428,6 @@
             cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173
           );
           const wVal = (isSkin ? 1.0 : 0.08) * priorX * priorY;
-          weights[py * pw + px] = wVal;
           sumW += wVal;
           sumX += nx * wVal;
           sumY += ny * wVal;
@@ -436,15 +435,13 @@
       }
 
       if (sumW > 12) {
-        const cx = sumX / sumW;
-        const cy = sumY / sumW;
-        return { cx, cy, rx: 0.38, ry: 0.42 };
+        return { cx: sumX / sumW, cy: sumY / sumW, rx: 0.38, ry: 0.42 };
       }
 
       return { cx: 0.50, cy: 0.36, rx: 0.40, ry: 0.44 };
     }
 
-    // 5. Build full-size, gap-free portrait with automatic 4× HD face density
+    // 5. Build full-size, gap-free portrait with automatic 4x HD face density
     async function buildPortrait(sourceImg) {
       if (instancedMesh) {
         group.remove(instancedMesh);
@@ -476,7 +473,6 @@
       const cellW = spreadX / COLS;
       const cellH = spreadY / rows;
 
-      // Save detected face position in 3D world space for smooth scroll-to-face zooming
       detectedFaceWorld = {
         x: (face.cx - 0.5) * spreadX,
         y: (0.5 - face.cy) * spreadY
@@ -711,6 +707,7 @@
       dissolveCurrent = 1.0;
       dissolveTarget = 0.0;
       isDissolved = false;
+      scrollFocus = 0.0;
       targetZ = BASE_Z;
       targetCamX = 0;
       targetCamY = 0;
@@ -774,9 +771,15 @@
     window.addEventListener("pointercancel", () => { dragging = false; });
 
     function updateFaceZoomFocus() {
-      const zoomFactor = Math.max(0, Math.min(1, (BASE_Z - targetZ) / (BASE_Z - 2.0)));
-      targetCamX = detectedFaceWorld.x * zoomFactor * 0.85;
-      targetCamY = detectedFaceWorld.y * zoomFactor * 0.85;
+      scrollFocus = Math.max(0, Math.min(1, (BASE_Z - targetZ) / (BASE_Z - 2.0)));
+      targetCamX = detectedFaceWorld.x * scrollFocus * 0.9;
+      targetCamY = detectedFaceWorld.y * scrollFocus * 0.9;
+      if (scrollFocus > 0.08 && (isDissolved || dissolveTarget > 0.5)) {
+        clearHoldTimer();
+        isDissolved = false;
+        dissolveTarget = 0.0;
+        toggleModeBtn.textContent = "Dissolve";
+      }
     }
 
     window.addEventListener("wheel", (e) => {
@@ -833,24 +836,28 @@
         instancedMesh.material.uniforms.uTime.value = t;
       }
 
-      if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent === 0.0 && !waitingToDissolve) {
-        waitingToDissolve = true;
-        holdTimer = setTimeout(() => {
-          waitingToDissolve = false;
-          isDissolved = true;
-          dissolveTarget = 1.0;
-          toggleModeBtn.textContent = "Reform";
-        }, HOLD_PORTRAIT_MS);
-      }
+      if (scrollFocus < 0.08) {
+        if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent === 0.0 && !waitingToDissolve) {
+          waitingToDissolve = true;
+          holdTimer = setTimeout(() => {
+            if (scrollFocus < 0.08) {
+              waitingToDissolve = false;
+              isDissolved = true;
+              dissolveTarget = 1.0;
+              toggleModeBtn.textContent = "Reform";
+            }
+          }, HOLD_PORTRAIT_MS);
+        }
 
-      if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent === 1.0 && !waitingToReform) {
-        waitingToReform = true;
-        holdTimer = setTimeout(() => {
-          waitingToReform = false;
-          isDissolved = false;
-          dissolveTarget = 0.0;
-          toggleModeBtn.textContent = "Dissolve";
-        }, HOLD_DISSOLVED_MS);
+        if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent === 1.0 && !waitingToReform) {
+          waitingToReform = true;
+          holdTimer = setTimeout(() => {
+            waitingToReform = false;
+            isDissolved = false;
+            dissolveTarget = 0.0;
+            toggleModeBtn.textContent = "Dissolve";
+          }, HOLD_DISSOLVED_MS);
+        }
       }
 
       const autoSpinY = dissolveCurrent * 1.45;
