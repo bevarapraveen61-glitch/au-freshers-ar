@@ -317,8 +317,8 @@
     scene.background = new THREE.Color(0x000000);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    const FULL_Z = 5.4;      // Full portrait zoomed-out distance
-    const CLOSE_Z = 2.65;    // Close-up face distance
+    const FULL_Z = 5.2;
+    const CLOSE_Z = 2.55;
     let targetZ = CLOSE_Z;
     let targetCamX = 0;
     let targetCamY = 0;
@@ -358,14 +358,7 @@
     const group = new THREE.Group();
     scene.add(group);
 
-    // Animation sequence phases:
-    // "forming"     -> rotating numbers gather into clear portrait (zoomed in on face)
-    // "hold_close"  -> stay close on face for 3.0 seconds
-    // "zooming_out" -> slowly zoom out to full view (4.0 seconds) while keeping face clear
-    // "hold_full"   -> stay at full zoomed-out view for 3.5 seconds
-    // "dissolving"  -> dissolve back into rotating numbers
-    // "hold_dissolved" -> stay dissolved for 2.5 seconds, then restart loop
-    const COLS = 300;
+    const COLS = 320;
     const FORM_SEC = 4.5;
     const HOLD_CLOSE_SEC = 3.0;
     const ZOOM_OUT_SEC = 4.0;
@@ -405,8 +398,8 @@
             return {
               cx: (best.x + best.width * 0.5) / w,
               cy: (best.y + best.height * 0.5) / h,
-              rx: Math.max(0.24, Math.min(0.45, (best.width * 0.78) / w)),
-              ry: Math.max(0.28, Math.min(0.48, (best.height * 0.82) / h))
+              rx: Math.max(0.24, Math.min(0.44, (best.width * 0.76) / w)),
+              ry: Math.max(0.28, Math.min(0.46, (best.height * 0.80) / h))
             };
           }
         } catch (_) {}
@@ -450,7 +443,7 @@
       return { cx: 0.50, cy: 0.35, rx: 0.40, ry: 0.44 };
     }
 
-    // 5. Build full-size, gap-free portrait with automatic 4x HD face density
+    // 5. Build full-size, gap-free portrait with precision aspect framing and border feathering
     async function buildPortrait(sourceImg) {
       if (instancedMesh) {
         group.remove(instancedMesh);
@@ -461,8 +454,9 @@
 
       const w = sourceImg.naturalWidth || sourceImg.width || 512;
       const h = sourceImg.naturalHeight || sourceImg.height || 640;
-      const aspect = Math.max(0.25, Math.min(4.0, w / Math.max(1, h)));
-      const rows = Math.max(60, Math.min(600, Math.round(COLS / aspect)));
+      const rawAspect = w / Math.max(1, h);
+      const rows = Math.max(100, Math.min(600, Math.round(COLS / rawAspect)));
+      const aspect = COLS / rows;
 
       const face = await detectFaceRegion(sourceImg, w, h);
 
@@ -477,7 +471,7 @@
       sCtx.drawImage(sourceImg, 0, 0, hiCols, hiRows);
       const data = sCtx.getImageData(0, 0, hiCols, hiRows).data;
 
-      const spreadX = 3.2;
+      const spreadX = 3.6;
       const spreadY = spreadX / aspect;
       const cellW = spreadX / COLS;
       const cellH = spreadY / rows;
@@ -650,28 +644,31 @@
             vec2 atlasUv = vec2((shift + vUv.x) / uGlyphCount, vUv.y);
             float glyph = texture2D(uAtlas, atlasUv).a;
 
+            // Smooth border feathering so the frame ratio blends cleanly
+            float borderFeather = smoothstep(0.02, 0.08, vUv.x) * smoothstep(0.98, 0.92, vUv.x) *
+                                  smoothstep(0.02, 0.08, vUv.y) * smoothstep(0.98, 0.92, vUv.y);
+
             float crispGlyph = smoothstep(0.28, 0.62, glyph);
-            // Solid crisp face & portrait pixels whenever formed
             float solidPixel = 1.0 - smoothstep(0.02, 0.28, vEase);
             float shapeMask = mix(crispGlyph, 1.0, solidPixel);
             if (shapeMask < 0.05) discard;
 
-            float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vSeed * 40.0);
-            float introFloor = max(vBright, 0.55);
+            float shimmer = 0.93 + 0.07 * sin(uTime * 2.4 + vSeed * 40.0);
+            float introFloor = max(vBright, 0.58);
             float effectiveBright = mix(vBright, introFloor, vEase);
 
-            float glyphAlpha = shapeMask * pow(effectiveBright, 0.68) * shimmer * (1.0 - uDissolve * 0.08);
-            float alpha = mix(glyphAlpha, 1.0, solidPixel);
+            float glyphAlpha = shapeMask * pow(effectiveBright, 0.72) * shimmer * borderFeather * (1.0 - uDissolve * 0.08);
+            float alpha = mix(glyphAlpha, 1.0, solidPixel * borderFeather);
             if (alpha < 0.04) discard;
 
-            vec3 cWhite = vec3(0.95, 0.98, 1.0);
-            vec3 cGreen = vec3(0.05, 0.95, 0.45);
-            vec3 cBlue  = vec3(0.15, 0.65, 1.0);
+            vec3 cWhite = vec3(0.96, 0.99, 1.0);
+            vec3 cGreen = vec3(0.06, 0.96, 0.46);
+            vec3 cBlue  = vec3(0.16, 0.66, 1.0);
             vec3 startColor = vSeed < 0.333 ? cWhite : (vSeed < 0.666 ? cGreen : cBlue);
 
-            vec3 lifted = pow(max(vColor, vec3(0.0)), vec3(0.82)) * 1.32;
+            vec3 lifted = pow(max(vColor, vec3(0.0)), vec3(0.84)) * 1.34;
             float luma = dot(lifted, vec3(0.299, 0.587, 0.114));
-            vec3 vibrantColor = clamp(mix(vec3(luma), lifted, 1.12), 0.0, 1.0);
+            vec3 vibrantColor = clamp(mix(vec3(luma), lifted, 1.15), 0.0, 1.0);
 
             vec3 finalColor = mix(vibrantColor, startColor, smoothstep(0.04, 0.62, vEase));
             gl_FragColor = vec4(finalColor, alpha);
@@ -691,7 +688,7 @@
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
 
-      statusEl.textContent = `Loaded 1234567.png · ${count.toLocaleString()} pixels (Auto HD Face)`;
+      statusEl.textContent = `Loaded ${w}x${h} · Frame Ratio Calibrated · Auto HD Face`;
     }
 
     function createFallbackPortrait() {
@@ -750,7 +747,6 @@
     };
     img.src = "1234567.png";
 
-    // Optional manual drag-to-tilt and wheel zoom (smoothly integrates with auto camera)
     let targetRotX = 0;
     let targetRotY = 0;
     let dragging = false;
@@ -807,7 +803,6 @@
         const p = Math.min(1, phaseTime / FORM_SEC);
         dissolveCurrent = 1.0 - smoothstep(p);
         if (!manualOverride) {
-          // Glide smoothly into close-up on the face as the portrait forms
           const zEase = smoothstep(p);
           targetZ = FULL_Z + (CLOSE_Z - FULL_Z) * zEase;
           targetCamX = detectedFaceWorld.x * zEase * 0.88;
