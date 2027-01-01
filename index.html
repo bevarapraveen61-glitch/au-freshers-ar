@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#000000" />
   <title>Digit Portrait — 2027</title>
   <style>
-    /* Reset and full-screen pure black canvas environment */
     html, body {
       margin: 0;
       height: 100%;
@@ -23,7 +22,6 @@
       touch-action: none;
     }
 
-    /* Radial vignette overlay for cinematic depth */
     .vignette {
       position: fixed;
       inset: 0;
@@ -32,7 +30,6 @@
       z-index: 2;
     }
 
-    /* Animated film grain overlay */
     .grain {
       position: fixed;
       inset: -50%;
@@ -51,7 +48,6 @@
       66% { transform: translate(2%, -3%); }
     }
 
-    /* Smooth black fade-in curtain for initial load and replay */
     .fade {
       position: fixed;
       inset: 0;
@@ -65,7 +61,6 @@
       opacity: 0;
     }
 
-    /* Subtle top status pill */
     .status {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -91,7 +86,6 @@
       opacity: 0;
     }
 
-    /* Cinematic Happy New Year 2027 overlay positioned cleanly above controls */
     .new-year-overlay {
       position: fixed;
       left: 50%;
@@ -140,7 +134,6 @@
       background: linear-gradient(90deg, transparent, rgba(245, 226, 178, 0.72), transparent);
     }
 
-    /* Bottom-left frosted-glass pill controls */
     .controls-left {
       position: fixed;
       left: max(16px, env(safe-area-inset-left));
@@ -166,7 +159,7 @@
       font-size: 11px;
       font-family: inherit;
       letter-spacing: 0.03em;
-      transition: background 0.25s ease, border-color 0.25s ease, transform 0.15s ease, color 0.2s ease;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
     }
 
     .btn:hover {
@@ -192,7 +185,6 @@
       letter-spacing: 0.03em;
     }
 
-    /* Bottom-right circular frosted-glass Replay button */
     .replay {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));
@@ -229,24 +221,12 @@
     }
 
     @media (max-width: 600px) {
-      .btn {
-        height: 32px;
-        padding: 0 10px;
-        font-size: 10px;
-      }
-      .density-badge {
-        height: 30px;
-        padding: 0 10px;
-        font-size: 10px;
-      }
-      .replay {
-        width: 40px;
-        height: 40px;
-      }
+      .btn { height: 32px; padding: 0 10px; font-size: 10px; }
+      .density-badge { height: 30px; padding: 0 10px; font-size: 10px; }
+      .replay { width: 40px; height: 40px; }
     }
   </style>
 
-  <!-- Three.js r170 ES module import map -->
   <script type="importmap">
     {
       "imports": {
@@ -256,36 +236,25 @@
   </script>
 </head>
 <body>
-  <!-- Film grain overlay -->
   <canvas class="grain" id="grain" width="256" height="256"></canvas>
-
-  <!-- Radial vignette -->
   <div class="vignette"></div>
-
-  <!-- Fade-in curtain -->
   <div class="fade" id="fade"></div>
-
-  <!-- Subtle status banner -->
   <div class="status" id="status">Loading 1234567.png...</div>
 
-  <!-- Cinematic Happy New Year 2027 overlay -->
   <div class="new-year-overlay" id="newYearOverlay" aria-label="Happy New Year 2027">
     <div class="new-year-sub">Happy New Year</div>
     <div class="new-year-main">2027</div>
     <div class="new-year-rule"></div>
   </div>
 
-  <!-- Background audio set to audio2.mp3 with autoplay -->
   <audio id="bgm" src="audio2.mp3" autoplay loop playsinline preload="auto"></audio>
 
-  <!-- Bottom-left minimalist controls (Face Focus & Size controls removed) -->
   <div class="controls-left">
     <button class="btn" id="toggleMode" type="button">Dissolve</button>
     <button class="btn" id="muteBtn" type="button">Audio On</button>
-    <span class="density-badge" aria-label="Base 300 cols, Face 600 cols">300 / Face 600</span>
+    <span class="density-badge" aria-label="Auto HD Face Focus">Auto HD Face</span>
   </div>
 
-  <!-- Bottom-right circular Replay button -->
   <button class="replay" id="replay" aria-label="Replay" title="Replay" type="button">
     <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -296,7 +265,6 @@
   <script type="module">
     import * as THREE from "three";
 
-    // DOM references
     const statusEl = document.getElementById("status");
     const fadeEl = document.getElementById("fade");
     const replayBtn = document.getElementById("replay");
@@ -305,7 +273,7 @@
     const audioEl = document.getElementById("bgm");
     const newYearOverlay = document.getElementById("newYearOverlay");
 
-    // 1. Procedural film grain texture
+    // 1. Procedural film grain
     const grainCanvas = document.getElementById("grain");
     const gCtx = grainCanvas.getContext("2d");
     const gImg = gCtx.createImageData(256, 256);
@@ -318,17 +286,14 @@
     }
     gCtx.putImageData(gImg, 0, 0);
 
-    // 2. Background audio playback with autoplay unlock fallback
+    // 2. Background audio
     let isMuted = false;
-
     function playAudio() {
       if (!audioEl || isMuted) return;
       audioEl.muted = false;
       audioEl.play().catch(() => {
         const resume = () => {
-          if (!isMuted) {
-            audioEl.play().catch(() => {});
-          }
+          if (!isMuted) audioEl.play().catch(() => {});
           window.removeEventListener("pointerdown", resume);
           window.removeEventListener("keydown", resume);
         };
@@ -336,26 +301,27 @@
         window.addEventListener("keydown", resume, { once: true });
       });
     }
-
     playAudio();
 
     muteBtn.addEventListener("click", () => {
       isMuted = !isMuted;
       if (audioEl) {
         audioEl.muted = isMuted;
-        if (!isMuted) {
-          audioEl.play().catch(() => {});
-        }
+        if (!isMuted) audioEl.play().catch(() => {});
       }
       muteBtn.textContent = isMuted ? "Audio Off" : "Audio On";
     });
 
-    // 3. Three.js scene, camera, and renderer
+    // 3. Three.js scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    let targetZ = 5.0;
+    const BASE_Z = 5.0;
+    let targetZ = BASE_Z;
+    let targetCamX = 0;
+    let targetCamY = 0;
+    let detectedFaceWorld = { x: 0, y: 0.45 };
     camera.position.set(0, 0, targetZ);
 
     const renderer = new THREE.WebGLRenderer({
@@ -366,7 +332,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.prepend(renderer.domElement);
 
-    // 4. Crisp digit glyph atlas ("0"-"9", 10 digits)
+    // 4. Digit glyph atlas (0-9)
     const digits = "0123456789";
     const GLYPH_COUNT = digits.length;
     const CELL_SIZE = 160;
@@ -391,20 +357,12 @@
     const group = new THREE.Group();
     scene.add(group);
 
-    // Automatic full-size face focus (no manual UI needed)
     const COLS = 300;
-    const FACE_CENTER_U = 0.5;   // Centered horizontally
-    const FACE_CENTER_V = 0.36;  // Natural upper-center face position
-    const FACE_RADIUS = 0.42;    // Full size so the entire face & hair are covered with zero gaps
-
-    let instancedMesh = null;
-    let activeSource = null;
-
-    // Exact 5-second formation & dissolve timing
     const TRANSITION_SEC = 5.0;
     const HOLD_PORTRAIT_MS = 5000;
     const HOLD_DISSOLVED_MS = 5000;
 
+    let instancedMesh = null;
     let dissolveCurrent = 1.0;
     let dissolveTarget = 0.0;
     let isDissolved = false;
@@ -421,8 +379,73 @@
       waitingToReform = false;
     }
 
-    // 5. Build adaptive GPU-instanced 3D digit -> full-coverage color pixel portrait
-    function buildPortrait(sourceImg) {
+    // Automatic face-region detector (FaceDetector API + skin-tone fallback)
+    async function detectFaceRegion(sourceImg, w, h) {
+      if ("FaceDetector" in window) {
+        try {
+          const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 });
+          const faces = await detector.detect(sourceImg);
+          if (faces && faces.length > 0) {
+            let best = faces[0].boundingBox;
+            for (const f of faces) {
+              if (f.boundingBox.width * f.boundingBox.height > best.width * best.height) {
+                best = f.boundingBox;
+              }
+            }
+            return {
+              cx: (best.x + best.width * 0.5) / w,
+              cy: (best.y + best.height * 0.5) / h,
+              rx: Math.max(0.24, Math.min(0.45, (best.width * 0.78) / w)),
+              ry: Math.max(0.28, Math.min(0.48, (best.height * 0.82) / h))
+            };
+          }
+        } catch (_) {}
+      }
+
+      const pw = 128, ph = 128;
+      const proxy = document.createElement("canvas");
+      proxy.width = pw;
+      proxy.height = ph;
+      const pCtx = proxy.getContext("2d");
+      pCtx.drawImage(sourceImg, 0, 0, pw, ph);
+      const pData = pCtx.getImageData(0, 0, pw, ph).data;
+
+      let sumW = 0, sumX = 0, sumY = 0;
+      const weights = new Float32Array(pw * ph);
+      for (let py = 0; py < ph; py++) {
+        const ny = py / ph;
+        const priorY = Math.exp(-Math.pow((ny - 0.38) / 0.28, 2));
+        for (let px = 0; px < pw; px++) {
+          const nx = px / pw;
+          const priorX = Math.exp(-Math.pow((nx - 0.50) / 0.32, 2));
+          const i = (py * pw + px) * 4;
+          const r = pData[i], g = pData[i + 1], b = pData[i + 2];
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          const isSkin = (
+            r > 65 && g > 35 && b > 18 &&
+            r > g && r > b && Math.abs(r - g) > 10 &&
+            cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173
+          );
+          const wVal = (isSkin ? 1.0 : 0.08) * priorX * priorY;
+          weights[py * pw + px] = wVal;
+          sumW += wVal;
+          sumX += nx * wVal;
+          sumY += ny * wVal;
+        }
+      }
+
+      if (sumW > 12) {
+        const cx = sumX / sumW;
+        const cy = sumY / sumW;
+        return { cx, cy, rx: 0.38, ry: 0.42 };
+      }
+
+      return { cx: 0.50, cy: 0.36, rx: 0.40, ry: 0.44 };
+    }
+
+    // 5. Build full-size, gap-free portrait with automatic 4× HD face density
+    async function buildPortrait(sourceImg) {
       if (instancedMesh) {
         group.remove(instancedMesh);
         instancedMesh.geometry.dispose();
@@ -435,7 +458,8 @@
       const aspect = Math.max(0.25, Math.min(4.0, w / Math.max(1, h)));
       const rows = Math.max(60, Math.min(600, Math.round(COLS / aspect)));
 
-      // Sample at 2x resolution so the face area pulls crisp high-res RGB pixels
+      const face = await detectFaceRegion(sourceImg, w, h);
+
       const hiCols = COLS * 2;
       const hiRows = rows * 2;
       const sample = document.createElement("canvas");
@@ -452,7 +476,12 @@
       const cellW = spreadX / COLS;
       const cellH = spreadY / rows;
 
-      // Dynamic arrays for adaptive particles (normal 1x outside face, 2x2 subdivided inside face)
+      // Save detected face position in 3D world space for smooth scroll-to-face zooming
+      detectedFaceWorld = {
+        x: (face.cx - 0.5) * spreadX,
+        y: (0.5 - face.cy) * spreadY
+      };
+
       const posArr = [];
       const scaleArr = [];
       const glyphArr = [];
@@ -461,10 +490,6 @@
       const scatterArr = [];
       const seedArr = [];
 
-      // Natural portrait oval covering the full face area seamlessly
-      const rx = FACE_RADIUS;
-      const ry = FACE_RADIUS * 1.25 * aspect;
-
       function pushParticle(u, v, r, g, b, isFacePixel) {
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         const nx = (u - 0.5) * spreadX;
@@ -472,8 +497,7 @@
         const nz = (lum - 0.35) * 0.85;
 
         posArr.push(nx, ny, nz);
-        // Face pixels fit cleanly inside 1 normal cell with slight overlap so zero dark gaps appear
-        scaleArr.push(isFacePixel ? 0.52 : 1.0);
+        scaleArr.push(isFacePixel ? 0.54 : 1.0);
         brightArr.push(lum);
         colorArr.push(r, g, b);
         glyphArr.push(Math.floor(Math.random() * GLYPH_COUNT));
@@ -492,12 +516,11 @@
         for (let x = 0; x < COLS; x++) {
           const u = (x + 0.5) / COLS;
           const v = (y + 0.5) / rows;
-          const dx = (u - FACE_CENTER_U) / rx;
-          const dy = (v - FACE_CENTER_V) / ry;
+          const dx = (u - face.cx) / face.rx;
+          const dy = (v - face.cy) / face.ry;
           const inFace = (dx * dx + dy * dy) <= 1.0;
 
           if (inFace) {
-            // Subdivide into 2x2 high-density face pixels using the 2x resolution canvas
             const hx0 = x * 2;
             const hy0 = y * 2;
             for (let sy = 0; sy < 2; sy++) {
@@ -516,7 +539,6 @@
               }
             }
           } else {
-            // Normal single pixel for remaining image
             const hx = x * 2;
             const hy = y * 2;
             const p = (hy * hiCols + hx) * 4;
@@ -533,7 +555,6 @@
       }
 
       const count = brightArr.length;
-      // Slight 1.18x overlap guarantees completely seamless, gap-free coverage
       const geo = new THREE.PlaneGeometry(cellW * 1.18, cellH * 1.18);
 
       geo.setAttribute("aGlyph", new THREE.InstancedBufferAttribute(new Float32Array(glyphArr), 1));
@@ -578,11 +599,9 @@
             float ease = t * t * (3.0 - 2.0 * t);
             vEase = ease;
 
-            // Scale down smoothly inside the face region when formed for crisp, seamless detail
             float bigScale = 1.0 + ease * (7.2 + aSeed * 4.2);
             vec3 localPos = position * aCellScale * bigScale;
 
-            // Smooth, readable axial rotation while dispersed
             float glyphSpin = ease * (aSeed > 0.5 ? 1.0 : -1.0) * (1.2 + uTime * 0.28);
             float gc = cos(glyphSpin);
             float gs = sin(glyphSpin);
@@ -593,7 +612,6 @@
 
             vec4 instanceCenter = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 
-            // Orbital swirl rotation around center during the 5-second formation
             float swirlAngle = ease * (1.8 + aSeed * 1.65);
             float cs = cos(swirlAngle);
             float sn = sin(swirlAngle);
@@ -623,20 +641,16 @@
           varying float vEase;
 
           void main() {
-            // Ambient digit cycling
             float shift = floor(mod(vGlyph + floor(uTime * 0.9 + vSeed * uGlyphCount) * step(0.95, sin(vSeed * 43.0 + uTime * 0.45)), uGlyphCount));
             vec2 atlasUv = vec2((shift + vUv.x) / uGlyphCount, vUv.y);
             float glyph = texture2D(uAtlas, atlasUv).a;
 
             float crispGlyph = smoothstep(0.28, 0.62, glyph);
-
-            // Smoothly morph digit shape -> solid bright exact-color pixel when formed (vEase -> 0)
             float solidPixel = 1.0 - smoothstep(0.02, 0.28, vEase);
             float shapeMask = mix(crispGlyph, 1.0, solidPixel);
             if (shapeMask < 0.05) discard;
 
             float shimmer = 0.90 + 0.10 * sin(uTime * 2.4 + vSeed * 40.0);
-
             float introFloor = max(vBright, 0.55);
             float effectiveBright = mix(vBright, introFloor, vEase);
 
@@ -644,19 +658,16 @@
             float alpha = mix(glyphAlpha, 1.0, solidPixel);
             if (alpha < 0.04) discard;
 
-            // Professional 3-color palette for starting rotating numbers: White, Emerald Green, Electric Blue
             vec3 cWhite = vec3(0.95, 0.98, 1.0);
             vec3 cGreen = vec3(0.05, 0.95, 0.45);
             vec3 cBlue  = vec3(0.15, 0.65, 1.0);
             vec3 startColor = vSeed < 0.333 ? cWhite : (vSeed < 0.666 ? cGreen : cBlue);
 
-            // Boosted brightness & vibrance for final 1234567.png pixels so the face never looks dull
             vec3 lifted = pow(max(vColor, vec3(0.0)), vec3(0.82)) * 1.35;
             float luma = dot(lifted, vec3(0.299, 0.587, 0.114));
             vec3 vibrantColor = clamp(mix(vec3(luma), lifted, 1.15), 0.0, 1.0);
 
             vec3 finalColor = mix(vibrantColor, startColor, smoothstep(0.04, 0.62, vEase));
-
             gl_FragColor = vec4(finalColor, alpha);
           }
         `,
@@ -666,63 +677,43 @@
 
       instancedMesh = new THREE.InstancedMesh(geo, mat, count);
       const dummy = new THREE.Object3D();
-
       for (let i = 0; i < count; i++) {
         dummy.position.set(posArr[i * 3], posArr[i * 3 + 1], posArr[i * 3 + 2]);
         dummy.updateMatrix();
         instancedMesh.setMatrixAt(i, dummy.matrix);
       }
-
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
 
-      statusEl.textContent = `Loaded 1234567.png · ${count.toLocaleString()} full-size 3D pixels (4× on face)`;
+      statusEl.textContent = `Loaded 1234567.png · ${count.toLocaleString()} pixels (Auto HD Face)`;
     }
 
-    // 6. Procedural glowing portrait fallback (only used if 1234567.png fails to load)
     function createFallbackPortrait() {
       const c = document.createElement("canvas");
       c.width = 512;
       c.height = 640;
       const ctx = c.getContext("2d");
-
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, c.width, c.height);
-
-      const halo = ctx.createRadialGradient(256, 250, 40, 256, 260, 260);
-      halo.addColorStop(0, "rgba(255, 195, 120, 0.3)");
-      halo.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, c.width, c.height);
-
-      const shoulders = ctx.createRadialGradient(256, 560, 30, 256, 590, 240);
-      shoulders.addColorStop(0, "rgba(95, 155, 225, 0.88)");
-      shoulders.addColorStop(0.55, "rgba(45, 75, 120, 0.45)");
-      shoulders.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = shoulders;
-      ctx.beginPath();
-      ctx.ellipse(256, 575, 215, 145, 0, 0, Math.PI * 2);
-      ctx.fill();
-
       const head = ctx.createRadialGradient(290, 220, 18, 252, 260, 170);
       head.addColorStop(0, "rgba(255, 220, 190, 0.96)");
-      head.addColorStop(0.45, "rgba(210, 145, 110, 0.7)");
-      head.addColorStop(0.85, "rgba(90, 45, 35, 0.3)");
+      head.addColorStop(0.5, "rgba(210, 145, 110, 0.7)");
       head.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = head;
       ctx.beginPath();
       ctx.ellipse(256, 255, 118, 152, 0, 0, Math.PI * 2);
       ctx.fill();
-
       return c;
     }
 
-    // 7. Intro / Replay controller
     function startIntro() {
       clearHoldTimer();
       dissolveCurrent = 1.0;
       dissolveTarget = 0.0;
       isDissolved = false;
+      targetZ = BASE_Z;
+      targetCamX = 0;
+      targetCamY = 0;
       toggleModeBtn.textContent = "Dissolve";
       fadeEl.classList.remove("gone");
       requestAnimationFrame(() => fadeEl.classList.add("gone"));
@@ -741,23 +732,20 @@
       toggleModeBtn.textContent = isDissolved ? "Reform" : "Dissolve";
     });
 
-    // 8. Load exact filename 1234567.png (same-origin, no crossOrigin)
     const img = new Image();
-    img.onload = () => {
-      activeSource = img;
-      buildPortrait(activeSource);
+    img.onload = async () => {
+      await buildPortrait(img);
       setTimeout(() => statusEl.classList.add("hidden"), 2500);
       startIntro();
     };
-    img.onerror = () => {
-      activeSource = createFallbackPortrait();
-      buildPortrait(activeSource);
-      statusEl.textContent = "Fallback active — place 1234567.png beside index.html to load your image";
+    img.onerror = async () => {
+      await buildPortrait(createFallbackPortrait());
+      statusEl.textContent = "Place 1234567.png beside index.html to load your image";
       startIntro();
     };
     img.src = "1234567.png";
 
-    // 9. Smooth drag-to-tilt and scroll/pinch zoom
+    // Smooth drag-to-tilt and scroll-to-focus-face zoom
     let targetRotX = 0;
     let targetRotY = 0;
     let dragging = false;
@@ -785,9 +773,16 @@
     window.addEventListener("pointerup", () => { dragging = false; });
     window.addEventListener("pointercancel", () => { dragging = false; });
 
+    function updateFaceZoomFocus() {
+      const zoomFactor = Math.max(0, Math.min(1, (BASE_Z - targetZ) / (BASE_Z - 2.0)));
+      targetCamX = detectedFaceWorld.x * zoomFactor * 0.85;
+      targetCamY = detectedFaceWorld.y * zoomFactor * 0.85;
+    }
+
     window.addEventListener("wheel", (e) => {
       targetZ += e.deltaY * 0.003;
       targetZ = Math.max(2.0, Math.min(9.0, targetZ));
+      updateFaceZoomFocus();
     }, { passive: true });
 
     window.addEventListener("touchstart", (e) => {
@@ -806,6 +801,7 @@
         const nextDist = Math.hypot(dx, dy);
         targetZ = Math.max(2.0, Math.min(9.0, targetZ - (nextDist - pinchDist) * 0.01));
         pinchDist = nextDist;
+        updateFaceZoomFocus();
       }
     }, { passive: true });
 
@@ -813,14 +809,12 @@
       if (e.touches.length < 2) pinchDist = null;
     });
 
-    // 10. Responsive resize
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // 11. Animation loop with exact 5-second formation and 5-second post-dissolve hold
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
@@ -839,7 +833,6 @@
         instancedMesh.material.uniforms.uTime.value = t;
       }
 
-      // Hold 5 seconds once fully formed, then dissolve
       if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent === 0.0 && !waitingToDissolve) {
         waitingToDissolve = true;
         holdTimer = setTimeout(() => {
@@ -850,7 +843,6 @@
         }, HOLD_PORTRAIT_MS);
       }
 
-      // Hold 5 seconds once fully dissolved, then slowly rotate and form into image over 5 seconds
       if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent === 1.0 && !waitingToReform) {
         waitingToReform = true;
         holdTimer = setTimeout(() => {
@@ -862,14 +854,14 @@
       }
 
       const autoSpinY = dissolveCurrent * 1.45;
-
       if (newYearOverlay) {
-        const shouldShow = dissolveCurrent < 0.38;
-        newYearOverlay.classList.toggle("visible", shouldShow);
+        newYearOverlay.classList.toggle("visible", dissolveCurrent < 0.38);
       }
 
       group.rotation.x += (targetRotX - group.rotation.x) * 0.08;
       group.rotation.y += ((targetRotY + autoSpinY) - group.rotation.y) * 0.08;
+      camera.position.x += (targetCamX - camera.position.x) * 0.1;
+      camera.position.y += (targetCamY - camera.position.y) * 0.1;
       camera.position.z += (targetZ - camera.position.z) * 0.1;
       renderer.render(scene, camera);
     }
